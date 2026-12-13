@@ -1,0 +1,13 @@
+# build
+*.o
+*.obj
+*.out
+*.map
+*.bin
+*.hex
+build/
+out/
+# editor
+.vscode/
+Thumbs.db
+.DS_Store

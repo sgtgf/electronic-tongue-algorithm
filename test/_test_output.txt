@@ -1,0 +1,532 @@
+==============================================================
+ electronic-tongue sine fit algorithm self test (test_fit)
+ N=1024, fs=10000 Hz, f=1000 Hz, m=3, noise=1%, seed=10
+==============================================================
+
+[判据总表] 下列阈值全部写死在代码里，未按实测结果调整：
+  Test 1/2  固定 f0 与自动估频：|dA|/A<1e-3，|dphi|<0.1 度，|dgain|/g<1e-3，|dphase_diff|<0.1 度
+  Test 3    FFT 估频：相对误差 < 1e-3
+  Test 4/11 非法输入：错误码必须精确等于 ET_ERR_N(1) 或 ET_ERR_M(2)
+  Test 5    帧格式：字段位级相等，CRC 与独立实现一致，越界写检测
+  Test 6    use_dc=0：|dA|/A<1e-3，|dphi|<0.1 度，|dgain|/g<1e-3，|dphase_diff|<0.1 度
+  Test 7    100 Hz / 10 kHz（无噪声）：|dA|/A<1e-3，|dphi|<0.1 度，|dgain|/g<1e-3，|dphase_diff|<0.1 度；自动估频 |df|/f<1e-3
+  Test 8    m=1/2/3/5（fs=32f，无噪声）：|dA|/A<1e-3，|dTHD|<5e-3，|dgain|/g<1e-3，|dphase_diff|<0.1 度
+  Test 9    SNR 20 dB：|dA|/A<1e-2，|dgain|/g<1e-2，|dphase_diff|<1.0 度，res_rms in [0.05,0.20]
+  Test 10   f0 给偏 +-0.5%：in.freq 回显 |err|<1e-3 Hz；out.freq 与 freq_diff |err|<0.2 Hz
+  Test 12   对比项（无噪声）：|dgain|/g<1e-3，|dphase_diff|<0.1 度，|dfreq_diff|<0.01 Hz
+  Test 13   n=4096 自动估频（1% 噪声）：|df|/f<1e-4，|dgain|/g<1e-2，单次耗时<2000 ms
+  Test 14   静态内存：只报告数字，不参与 PASS/FAIL
+  Test 15   DC 偏置（0.01/0.01、DC/AC=0.6、2.0、ADC 2048/500）：粗估 |df|<0.2 Hz，自动估频 |df|<0.1 Hz，ET_OK
+  Test 16   输出真偏 +1%/-0.5%：|freq_diff-真差|<0.2 Hz，|phase_diff-35|<0.5 度，|dgain|/g<1e-2
+
+[progress] 1/16  开始 Test 1 fixed f0 fit
+
+[Test 1] fixed f0 fit accuracy (main case)
+  et_process returns ET_OK                             PASS
+  config: N=1024, fs=10000 Hz, f0=1000 Hz, m_in=3, m_out=3, use_dc=1
+  truth : in  a0=0.1 A1=1.0 A2=0.05 A3=0.02 phase1=0 deg THD=0.053852
+          out a0=0.08 A1=0.8 A2=0.04 A3=0.016 phase1=30 deg, noise 1%
+  param                    true       fitted     abs.err     rel.err  judge
+  in.amp              1.0000000    0.9999431   5.686e-05   5.686e-05  PASS
+  in.phase(deg)       0.0000000   -0.0011509   1.151e-03   0.000e+00  PASS
+  in.freq(Hz)      1000.0000000 1000.0000000   0.000e+00   0.000e+00  PASS
+  in.a0               0.1000000    0.0998810   1.190e-04   1.190e-03  PASS
+  in.thd              0.0538516    0.0534518   3.999e-04   7.426e-03  PASS
+  out.amp             0.8000000    0.7998611   1.389e-04   1.737e-04  PASS
+  out.phase(deg)     30.0000000   30.0117931   1.179e-02   3.931e-04  PASS
+  out.a0              0.0800000    0.0799612   3.885e-05   4.856e-04  PASS
+  out.thd             0.0538516    0.0537375   1.141e-04   2.120e-03  PASS
+  gain                0.8000000    0.7999066   9.346e-05   1.168e-04  PASS
+  phase_diff(deg)    30.0000000   30.0129433   1.294e-02   4.314e-04  PASS
+  freq_diff(Hz)       0.0000000    0.0000000   0.000e+00   0.000e+00  PASS
+  residual: in res_pp=0.0163 res_rms=0.0095, out res_pp=0.0174 res_rms=0.0079
+  in.res_rms near 1% noise level (0.004~0.02)          PASS
+  out.res_rms near 1% noise level (0.003~0.016)        PASS
+  [time] Test 1 fixed f0 fit: 1.000 ms
+
+[progress] 2/16  开始 Test 2 auto frequency estimation
+
+[Test 2] auto frequency estimation (cfg.f0 = 0)
+  et_process(f0=0) returns ET_OK                       PASS
+  estimated f : in=999.998779 Hz, out=999.998779 Hz (true 1000.0 Hz)
+  frequency estimation error = -0.00122 Hz (-1.221e-06 relative)
+  param                    true       fitted     abs.err     rel.err  judge
+  in.freq(Hz)      1000.0000000  999.9987793   1.221e-03   1.221e-06  PASS
+  in.amp              1.0000000    0.9998634   1.366e-04   1.366e-04  PASS
+  in.phase(deg)       0.0000000    0.0533620   5.336e-02   0.000e+00  PASS
+  gain                0.8000000    0.8003274   3.274e-04   4.093e-04  PASS
+  phase_diff(deg)    30.0000000   29.9485645   5.144e-02   1.715e-03  PASS
+  freq_diff(Hz)       0.0000000    0.0000000   0.000e+00   0.000e+00  PASS
+  note: 自动估频现在先 FFT 粗估、再自动做 ±1 bin 最小二乘细化（误差 ~1e-6）；
+        输入输出同频时按共模拟合，相位差不受频率估计噪声影响（判据 0.1 度）。
+  [time] Test 2 auto frequency estimation: 2.000 ms
+
+[progress] 3/16  开始 Test 3 FFT estimator
+
+[Test 3] FFT three-point parabola frequency estimator (pure tones)
+  true(Hz)        estimated(Hz)      err(Hz)      rel.err  judge
+  468.7500           468.720612      0.02939    6.270e-05  PASS
+  1000.0000          999.988525      0.01147    1.147e-05  PASS
+  1250.0000         1249.991089      0.00891    7.129e-06  PASS
+  1254.8828         1254.874023      0.00879    7.004e-06  PASS
+  2343.7500         2343.749023      0.00098    4.167e-07  PASS
+  [time] Test 3 FFT estimator: 3.000 ms
+
+[progress] 4/16  开始 Test 4 error codes (existing)
+
+[Test 4] error codes and edge cases
+  et_process(NULL in) -> 1                             PASS
+  et_process(NULL out) -> 1                            PASS
+  et_process(NULL cfg) -> 1                            PASS
+  et_process(NULL res) -> 1                            PASS
+  n = 0 -> 1                                           PASS
+  n = 4 (< p+1) -> 1                                   PASS
+  m_in = 0 -> 2                                        PASS
+  m_in = ET_MAX_M+1 -> 2                               PASS
+  f0*m >= fs/2 -> 1                                    PASS
+  f0=0 with n=1000 (not power of 2) -> 1               PASS
+  zero input signal -> 4                               PASS
+  [time] Test 4 error codes (existing): 1.000 ms
+
+[progress] 5/16  开始 Test 5 result frame + CRC16
+
+[Test 5] result frame format and CRC16
+  et_process returns ET_OK                             PASS
+  et_pack_frame returns ET_OK                          PASS
+  frame length = 60 bytes                              PASS
+  frame[0..1] = 0xAA 0x55                              PASS
+  frame[2] version = 1                                 PASS
+  frame[3] status = res.status                         PASS
+  frame[4..5] seq little-endian                        PASS
+  frame[6..9] in.amp bit-exact                         PASS
+  frame[10..13] in.freq bit-exact                      PASS
+  frame[14..17] in.phase_deg bit-exact                 PASS
+  frame[18..21] in.thd bit-exact                       PASS
+  frame[22..25] in.res_pp bit-exact                    PASS
+  frame[26..29] out.amp bit-exact                      PASS
+  frame[30..33] out.freq bit-exact                     PASS
+  frame[34..37] out.phase_deg bit-exact                PASS
+  frame[38..41] out.thd bit-exact                      PASS
+  frame[42..45] out.res_pp bit-exact                   PASS
+  frame[46..49] gain bit-exact                         PASS
+  frame[50..53] phase_diff bit-exact                   PASS
+  frame[54..57] freq_diff bit-exact                    PASS
+  frame[58..59] CRC16 = independent implementation     PASS
+  no write beyond 60 bytes                             PASS
+  CRC-16/MODBUS check value("123456789") = 0x4B37      PASS
+  buf_size = 59 -> 5                                   PASS
+  buf = NULL -> 5                                      PASS
+  res = NULL -> 5                                      PASS
+  [time] Test 5 result frame + CRC16: 1.000 ms
+
+[progress] 6/16  开始 Test 6 use_dc=0
+
+[Test 6] use_dc = 0 path (signals without DC offset)
+  et_process(use_dc=0) returns ET_OK                   PASS
+  param                    true       fitted     abs.err     rel.err  judge
+  in.amp              1.0000000    1.0000536   5.364e-05   5.364e-05  PASS
+  in.phase(deg)       0.0000000   -0.0218192   2.182e-02   0.000e+00  PASS
+  gain                0.8000000    0.7999269   7.313e-05   9.142e-05  PASS
+  phase_diff(deg)    30.0000000   30.0068531   6.853e-03   2.284e-04  PASS
+  in.a0 (not modeled)    0.0000000    0.0000000   0.000e+00   0.000e+00  PASS
+  [time] Test 6 use_dc=0: 1.000 ms
+
+[progress] 7/16  开始 Test 7 frequency bounds 100Hz/10kHz
+
+[Test 7] 频率边界 100 Hz / 10 kHz（fs = 32f，n = 1024 = 32 周期，无噪声）
+  判据：固定 f0 -> |dA|/A<1e-3, |dphi|<0.1 度, |dgain|/g<1e-3, |dphase_diff|<0.1 度
+        自动估频 -> |df|/f<1e-3（与 Test 3 一致）, |dgain|/g<1e-3, |dphase_diff|<0.1 度
+  --- 100Hz: f=100 Hz, fs=3200 Hz ---
+  100Hz.fixed.et_process                               PASS
+  100Hz.fixed.in.amp    1.0000000    0.9999995   4.768e-07   4.768e-07  PASS
+  100Hz.fixed.in.phase(deg)    0.0000000   -0.0012969   1.297e-03   0.000e+00  PASS
+  100Hz.fixed.gain    0.8000000    0.8000011   1.132e-06   1.416e-06  PASS
+  100Hz.fixed.phase_diff(deg)   30.0000000   29.9999638   3.624e-05   1.208e-06  PASS
+  [fixed] in.amp=0.9999995, in.phase=-0.0013 度, gain=0.8000011, phase_diff=30.0000 度
+  100Hz.auto.et_process                                PASS
+  100Hz.auto.in.freq(Hz)  100.0000000   99.9976501   2.350e-03   2.350e-05  PASS
+  100Hz.auto.gain     0.8000000    0.8000044   4.411e-06   5.513e-06  PASS
+  100Hz.auto.phase_diff(deg)   30.0000000   30.0008278   8.278e-04   2.759e-05  PASS
+  [auto ] in.freq=99.9977 Hz, gain=0.8000044, phase_diff=30.0008 度
+  --- 10kHz: f=10000 Hz, fs=320000 Hz ---
+  10kHz.fixed.et_process                               PASS
+  10kHz.fixed.in.amp    1.0000000    0.9999995   4.768e-07   4.768e-07  PASS
+  10kHz.fixed.in.phase(deg)    0.0000000   -0.0012969   1.297e-03   0.000e+00  PASS
+  10kHz.fixed.gain    0.8000000    0.8000011   1.132e-06   1.416e-06  PASS
+  10kHz.fixed.phase_diff(deg)   30.0000000   29.9999638   3.624e-05   1.208e-06  PASS
+  [fixed] in.amp=0.9999995, in.phase=-0.0013 度, gain=0.8000011, phase_diff=30.0000 度
+  10kHz.auto.et_process                                PASS
+  10kHz.auto.in.freq(Hz) 10000.0000000 9999.7646484   2.354e-01   2.354e-05  PASS
+  10kHz.auto.gain     0.8000000    0.8000044   4.411e-06   5.513e-06  PASS
+  10kHz.auto.phase_diff(deg)   30.0000000   30.0008278   8.278e-04   2.759e-05  PASS
+  [auto ] in.freq=9999.7646 Hz, gain=0.8000044, phase_diff=30.0008 度
+  [time] Test 7 frequency bounds: 5.000 ms
+
+[progress] 8/16  开始 Test 8 harmonic order m=1/2/3/5
+
+[Test 8] 谐波阶数 m = 1/2/3/5（use_dc = 0，fs = 32f = 32 kHz，无噪声）
+  判据：|dA|/A<1e-3, |dTHD|<5e-3, |dgain|/g<1e-3, |dphase_diff|<0.1 度
+  m=1.et_process                                       PASS
+  m=1.in.amp          1.0000000    0.9999999   5.960e-08   5.960e-08  PASS
+  m=1.in.thd          0.0000000    0.0000000   0.000e+00   0.000e+00  PASS
+  m=1.gain            0.8000000    0.7999980   1.967e-06   2.459e-06  PASS
+  m=1.phase_diff(deg)   30.0000000   30.0000820   8.202e-05   2.734e-06  PASS
+  m=1: 实测 THD=0.000000（真值 0.000000），a0=0.000e+00
+  m=2.et_process                                       PASS
+  m=2.in.amp          1.0000000    1.0000025   2.503e-06   2.503e-06  PASS
+  m=2.in.thd          0.0500000    0.0500003   3.055e-07   6.109e-06  PASS
+  m=2.gain            0.8000000    0.7999993   7.153e-07   8.941e-07  PASS
+  m=2.phase_diff(deg)   30.0000000   29.9999218   7.820e-05   2.607e-06  PASS
+  m=2: 实测 THD=0.050000（真值 0.050000），a0=0.000e+00
+  m=3.et_process                                       PASS
+  m=3.in.amp          1.0000000    1.0000020   2.027e-06   2.027e-06  PASS
+  m=3.in.thd          0.0538516    0.0538520   3.576e-07   6.641e-06  PASS
+  m=3.gain            0.8000000    0.7999973   2.682e-06   3.353e-06  PASS
+  m=3.phase_diff(deg)   30.0000000   29.9999561   4.387e-05   1.462e-06  PASS
+  m=3: 实测 THD=0.053852（真值 0.053852），a0=0.000e+00
+  m=5.et_process                                       PASS
+  m=5.in.amp          1.0000000    1.0000008   8.345e-07   8.345e-07  PASS
+  m=5.in.thd          0.0550000    0.0550004   4.098e-07   7.451e-06  PASS
+  m=5.gain            0.8000000    0.7999998   2.384e-07   2.980e-07  PASS
+  m=5.phase_diff(deg)   30.0000000   30.0000000   0.000e+00   0.000e+00  PASS
+  m=5: 实测 THD=0.055000（真值 0.055000），a0=0.000e+00
+  [time] Test 8 harmonic order: 3.000 ms
+
+[progress] 9/16  开始 Test 9 SNR 20 dB
+
+[Test 9] SNR 20 dB（白噪声标准差 0.1，基波幅值 1.0）
+  判据（20 dB 下放宽并写死）：|dA|/A<1e-2, |dgain|/g<1e-2, |dphase_diff|<1.0 度, res_rms in [0.05,0.20]
+  snr20.et_process                                     PASS
+  snr20.in.amp        1.0000000    0.9972898   2.710e-03   2.710e-03  PASS
+  snr20.gain          0.8000000    0.8008927   8.927e-04   1.116e-03  PASS
+  snr20.phase_diff(deg)   30.0000000   29.5064526   4.935e-01   1.645e-02  PASS
+  snr20.res_rms in [0.05,0.20]                         PASS
+  实测：in.amp=0.9972898, gain=0.8008927, phase_diff=29.5065 度, res_rms=0.10011（反算 SNR=19.99 dB）
+  [time] Test 9 SNR 20 dB: 1.000 ms
+
+[progress] 10/16  开始 Test 10 frequency offset +-0.5%
+
+[Test 10] cfg.f0 给偏 +-0.5%：输入按 f0 拟合，输出频率独立细化回真频
+  说明：输入/输出真频都是 1000 Hz，f0 故意给 1005/995；频偏在 1024 点内累计相位漂移 92 度，
+        超过同频门限，输出频率被细化回 1000 Hz，freq_diff = 1000 - f0。
+  判据：ET_OK；in.freq 回显 |err|<1e-3 Hz；out.freq |err|<0.2 Hz；freq_diff |err|<0.2 Hz
+  --- cfg.f0 = 1005.0 Hz（真值 1000 Hz，偏 +0.5%）---
+  detune+0.5%.et_process                               PASS
+  detune+0.5%.in.freq(Hz) 1005.0000000 1005.0000000   0.000e+00   0.000e+00  PASS
+  detune+0.5%.out.freq(Hz) 1000.0000000  999.9993896   6.104e-04   6.104e-07  PASS
+  detune+0.5%.freq_diff(Hz)   -5.0000000   -5.0006104   6.104e-04   1.221e-04  PASS
+  [info] in.amp=0.620918（按偏频拟合必然衰减），gain=1.288415，phase_diff=122.1557 度（不作判据）
+  --- cfg.f0 = 995.0 Hz（真值 1000 Hz，偏 -0.5%）---
+  detune-0.5%.et_process                               PASS
+  detune-0.5%.in.freq(Hz)  995.0000000  995.0000000   0.000e+00   0.000e+00  PASS
+  detune-0.5%.out.freq(Hz) 1000.0000000  999.9992676   7.324e-04   7.324e-07  PASS
+  detune-0.5%.freq_diff(Hz)    5.0000000    4.9992676   7.324e-04   1.465e-04  PASS
+  [info] in.amp=0.621948（按偏频拟合必然衰减），gain=1.286282，phase_diff=-62.2300 度（不作判据）
+  --- 自动估频路径（cfg.f0 = 0）---
+  auto.detune.et_process                               PASS
+  auto.detune.in.freq(Hz) 1000.0000000  999.9992676   7.324e-04   7.324e-07  PASS
+  auto.detune.gain    0.8000000    0.7999995   4.768e-07   5.960e-07  PASS
+  auto.detune.phase_diff(deg)   30.0000000   30.0000057   5.722e-06   1.907e-07  PASS
+  [time] Test 10 frequency offset: 3.000 ms
+
+[progress] 11/16  开始 Test 11 illegal inputs
+
+[Test 11] 非法输入：错误码必须精确匹配
+  判据：以下每种非法配置都必须返回 ET_ERR_N(1)，返回 ET_OK 即失败
+  n=10 < p=11 -> ET_ERR_N                              PASS
+  n=11 = p (needs p+1) -> ET_ERR_N                     PASS
+  m*f = fs/2 -> ET_ERR_N                               PASS
+  m*f > fs/2 -> ET_ERR_N                               PASS
+  estimate n=1000 -> ET_ERR_N                          PASS
+  estimate n=24 -> ET_ERR_N                            PASS
+  estimate n=4 (<8) -> ET_ERR_N                        PASS
+  estimate n>ET_MAX_N -> ET_ERR_N                      PASS
+  auto 9 kHz, m=3 -> Nyquist -> ET_ERR_N               PASS
+  f0=0, n=1000 not 2^k -> ET_ERR_N                     PASS
+  [time] Test 11 illegal inputs: 1.000 ms
+
+[progress] 12/16  开始 Test 12 gain/phase/freq comparison
+
+[Test 12] 对比项：增益 / 相位差 / 频率差（增益 1.25，相移 45 度，自动估频，无噪声）
+  判据：|dgain|/g<1e-3；|dphase_diff|<0.1 度；同频路径 |dfreq_diff|<0.01 Hz
+  cmp.et_process                                       PASS
+  cmp.gain            1.2500000    1.2499993   7.153e-07   5.722e-07  PASS
+  cmp.phase_diff(deg)   45.0000000   45.0000801   8.011e-05   1.780e-06  PASS
+  cmp.freq_diff(Hz)    0.0000000    0.0000000   0.000e+00   0.000e+00  PASS
+  实测：in.freq=999.9993 Hz, out.freq=999.9993 Hz
+  [time] Test 12 comparison: 2.000 ms
+
+[progress] 13/16  开始 Test 13 max-size auto estimate
+
+[Test 13] 最大规模自动估频（n=4096, fs=320 kHz, f=10 kHz, m=5, FFT 16384 点）
+  判据：ET_OK；|df|/f<1e-4；|dgain|/g<1e-2；单次 et_process < 2000 ms
+  stress.et_process                                    PASS
+  stress.in.freq(Hz) 10000.0000000 9999.9716797   2.832e-02   2.832e-06  PASS
+  stress.gain         0.8000000    0.7997133   2.868e-04   3.584e-04  PASS
+  stress.elapsed < 2000 ms                             PASS
+  [time] 单次 et_process = 9.000 ms
+  [time] Test 13 stress: 10.000 ms
+
+[progress] 14/16  开始 Test 14 static RAM budget
+
+[Test 14] 静态内存预算（信息项，不参与 PASS/FAIL）
+  默认配置：ET_MAX_N=4096, ET_FFT_PAD=4 -> ET_MAX_FFT=16384
+  自动估频工作区 s_fft_re+s_fft_im = 2*16384*4 = 131072 B（128.0 KiB）
+  法方程矩阵 s_g = 17*17*4 = 1156 B
+  STM32F446 SRAM 共 128 KiB = 131072 B
+  结论：默认配置下仅 FFT 工作区就超过 F446 全部 SRAM；上板须用
+        -DET_MAX_N=4096 -DET_FFT_PAD=1（Makefile 的 et_fw_board 目标已写死），
+        保留 4096 点粗采、FFT 不再补零，
+        此时 FFT 工作区 = 32768 B（32.0 KiB）。
+  [time] Test 14 RAM budget: 0.000 ms
+
+[progress] 15/16  开始 Test 15 DC bias robustness
+
+[Test 15] 直流偏置鲁棒性（fs=64000, n=4096, f=1000, use_dc=1, 无噪声）
+  判据：粗估 |df|<0.2 Hz；et_process(f0=0) ET_OK；in.freq |df|<0.1 Hz；|dgain|/g<1e-3；|dphase_diff|<0.05 度
+  dc=0.01/ac=0.01.coarse                               PASS
+  dc=0.01/ac=0.01.coarse.freq(Hz) 1000.0000000  999.9578857   4.211e-02   4.211e-05  PASS
+  dc=0.01/ac=0.01.et_process                           PASS
+  dc=0.01/ac=0.01.auto.freq(Hz) 1000.0000000  999.9941406   5.859e-03   5.859e-06  PASS
+  dc=0.01/ac=0.01.gain    0.8000000    0.7999994   6.557e-07   8.196e-07  PASS
+  dc=0.01/ac=0.01.phase_diff(deg)   30.0000000   30.0001812   1.812e-04   6.040e-06  PASS
+  dc=0.01/ac=0.01  coarse=999.957886 Hz, auto.freq=999.994141 Hz, gain=0.7999994, phase_diff=30.00018 度, rc=0
+  dc-ac_0.6.coarse                                     PASS
+  dc-ac_0.6.coarse.freq(Hz) 1000.0000000  999.9578857   4.211e-02   4.211e-05  PASS
+  dc-ac_0.6.et_process                                 PASS
+  dc-ac_0.6.auto.freq(Hz) 1000.0000000  999.9941406   5.859e-03   5.859e-06  PASS
+  dc-ac_0.6.gain      0.8000000    0.7999995   5.364e-07   6.706e-07  PASS
+  dc-ac_0.6.phase_diff(deg)   30.0000000   30.0002384   2.384e-04   7.947e-06  PASS
+  dc-ac_0.6        coarse=999.957886 Hz, auto.freq=999.994141 Hz, gain=0.7999995, phase_diff=30.00024 度, rc=0
+  dc-ac_2.0.coarse                                     PASS
+  dc-ac_2.0.coarse.freq(Hz) 1000.0000000  999.9578857   4.211e-02   4.211e-05  PASS
+  dc-ac_2.0.et_process                                 PASS
+  dc-ac_2.0.auto.freq(Hz) 1000.0000000  999.9940186   5.981e-03   5.981e-06  PASS
+  dc-ac_2.0.gain      0.8000000    0.8000015   1.490e-06   1.863e-06  PASS
+  dc-ac_2.0.phase_diff(deg)   30.0000000   30.0002213   2.213e-04   7.375e-06  PASS
+  dc-ac_2.0        coarse=999.957886 Hz, auto.freq=999.994019 Hz, gain=0.8000015, phase_diff=30.00022 度, rc=0
+  adc-2048-500.coarse                                  PASS
+  adc-2048-500.coarse.freq(Hz) 1000.0000000  999.9573364   4.266e-02   4.266e-05  PASS
+  adc-2048-500.et_process                              PASS
+  adc-2048-500.auto.freq(Hz) 1000.0000000  999.9929199   7.080e-03   7.080e-06  PASS
+  adc-2048-500.gain    0.8000000    0.8000016   1.550e-06   1.937e-06  PASS
+  adc-2048-500.phase_diff(deg)   30.0000000   30.0002804   2.804e-04   9.346e-06  PASS
+  adc-2048-500     coarse=999.957336 Hz, auto.freq=999.992920 Hz, gain=0.8000016, phase_diff=30.00028 度, rc=0
+  [time] Test 15 DC bias: 49.000 ms
+
+[progress] 16/16  开始 Test 16 output frequency offset
+
+[Test 16] 输出频率真偏（fs=32000, n=1024, 增益 0.7, 相移 35 度, 无噪声）
+  判据：|freq_diff-真差|<0.2 Hz；|phase_diff-35|<0.5 度；|dgain|/g<1e-2；|out.freq-真频|<0.2 Hz
+  out+1%.et_process                                    PASS
+  out+1%.freq_diff(Hz)   10.0000000    9.9976196   2.380e-03   2.380e-04  PASS
+  out+1%.out.freq(Hz) 1010.0000000 1009.9976196   2.380e-03   2.357e-06  PASS
+  out+1%.phase_diff(deg)   35.0000000   35.0136719   1.367e-02   3.906e-04  PASS
+  out+1%.gain         0.7000000    0.7000003   3.576e-07   5.109e-07  PASS
+  out+1%     freq_diff=9.997620 Hz, out.freq=1009.997620 Hz, gain=0.7000003, phase_diff=35.013672 度
+  out-0.5%.et_process                                  PASS
+  out-0.5%.freq_diff(Hz)   -5.0000000   -5.0134277   1.343e-02   2.686e-03  PASS
+  out-0.5%.out.freq(Hz)  995.0000000  994.9865723   1.343e-02   1.350e-05  PASS
+  out-0.5%.phase_diff(deg)   35.0000000   35.0805168   8.052e-02   2.300e-03  PASS
+  out-0.5%.gain       0.7000000    0.6999989   1.132e-06   1.618e-06  PASS
+  out-0.5%   freq_diff=-5.013428 Hz, out.freq=994.986572 Hz, gain=0.6999989, phase_diff=35.080517 度
+  auto.out+1%.et_process                               PASS
+  auto.out+1%.freq_diff(Hz)   10.0000000   10.0216064   2.161e-02   2.161e-03  PASS
+  auto.out+1%.phase_diff(deg)   35.0000000   34.8794746   1.205e-01   3.444e-03  PASS
+  auto.out+1%.gain    0.7000000    0.7000063   6.318e-06   9.026e-06  PASS
+  auto path  freq_diff=10.021606 Hz, out.freq=1009.999146 Hz, gain=0.7000063, phase_diff=34.879475 度
+  [time] Test 16 freq diff: 4.000 ms
+
+==============================================================
+ [汇总表] 用例名 | 真值 | 实测 | 误差 | 判定
+--------------------------------------------------------------
+ case                                                          truth     measured     abs.err     rel.err  judge
+ T1.et_process returns ET_OK                                1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T1.in.amp                                                  1.000000     0.999943   5.686e-05   5.686e-05  PASS
+ T1.in.phase(deg)                                           0.000000    -0.001151   1.151e-03   0.000e+00  PASS
+ T1.in.freq(Hz)                                          1000.000000  1000.000000   0.000e+00   0.000e+00  PASS
+ T1.in.a0                                                   0.100000     0.099881   1.190e-04   1.190e-03  PASS
+ T1.in.thd                                                  0.053852     0.053452   3.999e-04   7.426e-03  PASS
+ T1.out.amp                                                 0.800000     0.799861   1.389e-04   1.737e-04  PASS
+ T1.out.phase(deg)                                         30.000000    30.011793   1.179e-02   3.931e-04  PASS
+ T1.out.a0                                                  0.080000     0.079961   3.885e-05   4.856e-04  PASS
+ T1.out.thd                                                 0.053852     0.053738   1.141e-04   2.120e-03  PASS
+ T1.gain                                                    0.800000     0.799907   9.346e-05   1.168e-04  PASS
+ T1.phase_diff(deg)                                        30.000000    30.012943   1.294e-02   4.314e-04  PASS
+ T1.freq_diff(Hz)                                           0.000000     0.000000   0.000e+00   0.000e+00  PASS
+ T1.in.res_rms near 1% noise level (0.004~0.02)             1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T1.out.res_rms near 1% noise level (0.003~0.016)           1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T2.et_process(f0=0) returns ET_OK                          1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T2.in.freq(Hz)                                          1000.000000   999.998779   1.221e-03   1.221e-06  PASS
+ T2.in.amp                                                  1.000000     0.999863   1.366e-04   1.366e-04  PASS
+ T2.in.phase(deg)                                           0.000000     0.053362   5.336e-02   0.000e+00  PASS
+ T2.gain                                                    0.800000     0.800327   3.274e-04   4.093e-04  PASS
+ T2.phase_diff(deg)                                        30.000000    29.948565   5.144e-02   1.715e-03  PASS
+ T2.freq_diff(Hz)                                           0.000000     0.000000   0.000e+00   0.000e+00  PASS
+ T3.fft.est(468.7500Hz)                                   468.750000   468.720612   2.939e-02   6.270e-05  PASS
+ T3.fft.est(1000.0000Hz)                                 1000.000000   999.988525   1.147e-02   1.147e-05  PASS
+ T3.fft.est(1250.0000Hz)                                 1250.000000  1249.991089   8.911e-03   7.129e-06  PASS
+ T3.fft.est(1254.8828Hz)                                 1254.882812  1254.874023   8.789e-03   7.004e-06  PASS
+ T3.fft.est(2343.7500Hz)                                 2343.750000  2343.749023   9.766e-04   4.167e-07  PASS
+ T4.et_process(NULL in) -> 1                                1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T4.et_process(NULL out) -> 1                               1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T4.et_process(NULL cfg) -> 1                               1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T4.et_process(NULL res) -> 1                               1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T4.n = 0 -> 1                                              1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T4.n = 4 (< p+1) -> 1                                      1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T4.m_in = 0 -> 2                                           1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T4.m_in = ET_MAX_M+1 -> 2                                  1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T4.f0*m >= fs/2 -> 1                                       1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T4.f0=0 with n=1000 (not power of 2) -> 1                  1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T4.zero input signal -> 4                                  1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T5.et_process returns ET_OK                                1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T5.et_pack_frame returns ET_OK                             1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T5.frame length = 60 bytes                                 1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T5.frame[0..1] = 0xAA 0x55                                 1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T5.frame[2] version = 1                                    1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T5.frame[3] status = res.status                            1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T5.frame[4..5] seq little-endian                           1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T5.frame[6..9] in.amp bit-exact                            1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T5.frame[10..13] in.freq bit-exact                         1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T5.frame[14..17] in.phase_deg bit-exact                    1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T5.frame[18..21] in.thd bit-exact                          1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T5.frame[22..25] in.res_pp bit-exact                       1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T5.frame[26..29] out.amp bit-exact                         1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T5.frame[30..33] out.freq bit-exact                        1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T5.frame[34..37] out.phase_deg bit-exact                   1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T5.frame[38..41] out.thd bit-exact                         1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T5.frame[42..45] out.res_pp bit-exact                      1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T5.frame[46..49] gain bit-exact                            1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T5.frame[50..53] phase_diff bit-exact                      1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T5.frame[54..57] freq_diff bit-exact                       1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T5.frame[58..59] CRC16 = independent implementation        1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T5.no write beyond 60 bytes                                1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T5.CRC-16/MODBUS check value("123456789") = 0x4B37         1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T5.buf_size = 59 -> 5                                      1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T5.buf = NULL -> 5                                         1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T5.res = NULL -> 5                                         1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T6.et_process(use_dc=0) returns ET_OK                      1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T6.in.amp                                                  1.000000     1.000054   5.364e-05   5.364e-05  PASS
+ T6.in.phase(deg)                                           0.000000    -0.021819   2.182e-02   0.000e+00  PASS
+ T6.gain                                                    0.800000     0.799927   7.313e-05   9.142e-05  PASS
+ T6.phase_diff(deg)                                        30.000000    30.006853   6.853e-03   2.284e-04  PASS
+ T6.in.a0 (not modeled)                                     0.000000     0.000000   0.000e+00   0.000e+00  PASS
+ T7.100Hz.fixed.et_process                                  1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T7.100Hz.fixed.in.amp                                      1.000000     1.000000   4.768e-07   4.768e-07  PASS
+ T7.100Hz.fixed.in.phase(deg)                               0.000000    -0.001297   1.297e-03   0.000e+00  PASS
+ T7.100Hz.fixed.gain                                        0.800000     0.800001   1.132e-06   1.416e-06  PASS
+ T7.100Hz.fixed.phase_diff(deg)                            30.000000    29.999964   3.624e-05   1.208e-06  PASS
+ T7.100Hz.auto.et_process                                   1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T7.100Hz.auto.in.freq(Hz)                                100.000000    99.997650   2.350e-03   2.350e-05  PASS
+ T7.100Hz.auto.gain                                         0.800000     0.800004   4.411e-06   5.513e-06  PASS
+ T7.100Hz.auto.phase_diff(deg)                             30.000000    30.000828   8.278e-04   2.759e-05  PASS
+ T7.10kHz.fixed.et_process                                  1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T7.10kHz.fixed.in.amp                                      1.000000     1.000000   4.768e-07   4.768e-07  PASS
+ T7.10kHz.fixed.in.phase(deg)                               0.000000    -0.001297   1.297e-03   0.000e+00  PASS
+ T7.10kHz.fixed.gain                                        0.800000     0.800001   1.132e-06   1.416e-06  PASS
+ T7.10kHz.fixed.phase_diff(deg)                            30.000000    29.999964   3.624e-05   1.208e-06  PASS
+ T7.10kHz.auto.et_process                                   1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T7.10kHz.auto.in.freq(Hz)                              10000.000000  9999.764648   2.354e-01   2.354e-05  PASS
+ T7.10kHz.auto.gain                                         0.800000     0.800004   4.411e-06   5.513e-06  PASS
+ T7.10kHz.auto.phase_diff(deg)                             30.000000    30.000828   8.278e-04   2.759e-05  PASS
+ T8.m=1.et_process                                          1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T8.m=1.in.amp                                              1.000000     1.000000   5.960e-08   5.960e-08  PASS
+ T8.m=1.in.thd                                              0.000000     0.000000   0.000e+00   0.000e+00  PASS
+ T8.m=1.gain                                                0.800000     0.799998   1.967e-06   2.459e-06  PASS
+ T8.m=1.phase_diff(deg)                                    30.000000    30.000082   8.202e-05   2.734e-06  PASS
+ T8.m=2.et_process                                          1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T8.m=2.in.amp                                              1.000000     1.000003   2.503e-06   2.503e-06  PASS
+ T8.m=2.in.thd                                              0.050000     0.050000   3.055e-07   6.109e-06  PASS
+ T8.m=2.gain                                                0.800000     0.799999   7.153e-07   8.941e-07  PASS
+ T8.m=2.phase_diff(deg)                                    30.000000    29.999922   7.820e-05   2.607e-06  PASS
+ T8.m=3.et_process                                          1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T8.m=3.in.amp                                              1.000000     1.000002   2.027e-06   2.027e-06  PASS
+ T8.m=3.in.thd                                              0.053852     0.053852   3.576e-07   6.641e-06  PASS
+ T8.m=3.gain                                                0.800000     0.799997   2.682e-06   3.353e-06  PASS
+ T8.m=3.phase_diff(deg)                                    30.000000    29.999956   4.387e-05   1.462e-06  PASS
+ T8.m=5.et_process                                          1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T8.m=5.in.amp                                              1.000000     1.000001   8.345e-07   8.345e-07  PASS
+ T8.m=5.in.thd                                              0.055000     0.055000   4.098e-07   7.451e-06  PASS
+ T8.m=5.gain                                                0.800000     0.800000   2.384e-07   2.980e-07  PASS
+ T8.m=5.phase_diff(deg)                                    30.000000    30.000000   0.000e+00   0.000e+00  PASS
+ T9.snr20.et_process                                        1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T9.snr20.in.amp                                            1.000000     0.997290   2.710e-03   2.710e-03  PASS
+ T9.snr20.gain                                              0.800000     0.800893   8.927e-04   1.116e-03  PASS
+ T9.snr20.phase_diff(deg)                                  30.000000    29.506453   4.935e-01   1.645e-02  PASS
+ T9.snr20.res_rms in [0.05,0.20]                            1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T10.detune+0.5%.et_process                                 1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T10.detune+0.5%.in.freq(Hz)                             1005.000000  1005.000000   0.000e+00   0.000e+00  PASS
+ T10.detune+0.5%.out.freq(Hz)                            1000.000000   999.999390   6.104e-04   6.104e-07  PASS
+ T10.detune+0.5%.freq_diff(Hz)                             -5.000000    -5.000610   6.104e-04   1.221e-04  PASS
+ T10.detune-0.5%.et_process                                 1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T10.detune-0.5%.in.freq(Hz)                              995.000000   995.000000   0.000e+00   0.000e+00  PASS
+ T10.detune-0.5%.out.freq(Hz)                            1000.000000   999.999268   7.324e-04   7.324e-07  PASS
+ T10.detune-0.5%.freq_diff(Hz)                              5.000000     4.999268   7.324e-04   1.465e-04  PASS
+ T10.auto.detune.et_process                                 1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T10.auto.detune.in.freq(Hz)                             1000.000000   999.999268   7.324e-04   7.324e-07  PASS
+ T10.auto.detune.gain                                       0.800000     0.800000   4.768e-07   5.960e-07  PASS
+ T10.auto.detune.phase_diff(deg)                           30.000000    30.000006   5.722e-06   1.907e-07  PASS
+ T11.n=10 < p=11 -> ET_ERR_N                                1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T11.n=11 = p (needs p+1) -> ET_ERR_N                       1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T11.m*f = fs/2 -> ET_ERR_N                                 1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T11.m*f > fs/2 -> ET_ERR_N                                 1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T11.estimate n=1000 -> ET_ERR_N                            1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T11.estimate n=24 -> ET_ERR_N                              1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T11.estimate n=4 (<8) -> ET_ERR_N                          1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T11.estimate n>ET_MAX_N -> ET_ERR_N                        1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T11.auto 9 kHz, m=3 -> Nyquist -> ET_ERR_N                 1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T11.f0=0, n=1000 not 2^k -> ET_ERR_N                       1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T12.cmp.et_process                                         1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T12.cmp.gain                                               1.250000     1.249999   7.153e-07   5.722e-07  PASS
+ T12.cmp.phase_diff(deg)                                   45.000000    45.000080   8.011e-05   1.780e-06  PASS
+ T12.cmp.freq_diff(Hz)                                      0.000000     0.000000   0.000e+00   0.000e+00  PASS
+ T13.stress.et_process                                      1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T13.stress.in.freq(Hz)                                 10000.000000  9999.971680   2.832e-02   2.832e-06  PASS
+ T13.stress.gain                                            0.800000     0.799713   2.868e-04   3.584e-04  PASS
+ T13.stress.elapsed < 2000 ms                               1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T15.dc=0.01/ac=0.01.coarse                                 1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T15.dc=0.01/ac=0.01.coarse.freq(Hz)                     1000.000000   999.957886   4.211e-02   4.211e-05  PASS
+ T15.dc=0.01/ac=0.01.et_process                             1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T15.dc=0.01/ac=0.01.auto.freq(Hz)                       1000.000000   999.994141   5.859e-03   5.859e-06  PASS
+ T15.dc=0.01/ac=0.01.gain                                   0.800000     0.799999   6.557e-07   8.196e-07  PASS
+ T15.dc=0.01/ac=0.01.phase_diff(deg)                       30.000000    30.000181   1.812e-04   6.040e-06  PASS
+ T15.dc-ac_0.6.coarse                                       1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T15.dc-ac_0.6.coarse.freq(Hz)                           1000.000000   999.957886   4.211e-02   4.211e-05  PASS
+ T15.dc-ac_0.6.et_process                                   1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T15.dc-ac_0.6.auto.freq(Hz)                             1000.000000   999.994141   5.859e-03   5.859e-06  PASS
+ T15.dc-ac_0.6.gain                                         0.800000     0.799999   5.364e-07   6.706e-07  PASS
+ T15.dc-ac_0.6.phase_diff(deg)                             30.000000    30.000238   2.384e-04   7.947e-06  PASS
+ T15.dc-ac_2.0.coarse                                       1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T15.dc-ac_2.0.coarse.freq(Hz)                           1000.000000   999.957886   4.211e-02   4.211e-05  PASS
+ T15.dc-ac_2.0.et_process                                   1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T15.dc-ac_2.0.auto.freq(Hz)                             1000.000000   999.994019   5.981e-03   5.981e-06  PASS
+ T15.dc-ac_2.0.gain                                         0.800000     0.800002   1.490e-06   1.863e-06  PASS
+ T15.dc-ac_2.0.phase_diff(deg)                             30.000000    30.000221   2.213e-04   7.375e-06  PASS
+ T15.adc-2048-500.coarse                                    1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T15.adc-2048-500.coarse.freq(Hz)                        1000.000000   999.957336   4.266e-02   4.266e-05  PASS
+ T15.adc-2048-500.et_process                                1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T15.adc-2048-500.auto.freq(Hz)                          1000.000000   999.992920   7.080e-03   7.080e-06  PASS
+ T15.adc-2048-500.gain                                      0.800000     0.800002   1.550e-06   1.937e-06  PASS
+ T15.adc-2048-500.phase_diff(deg)                          30.000000    30.000280   2.804e-04   9.346e-06  PASS
+ T16.out+1%.et_process                                      1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T16.out+1%.freq_diff(Hz)                                  10.000000     9.997620   2.380e-03   2.380e-04  PASS
+ T16.out+1%.out.freq(Hz)                                 1010.000000  1009.997620   2.380e-03   2.357e-06  PASS
+ T16.out+1%.phase_diff(deg)                                35.000000    35.013672   1.367e-02   3.906e-04  PASS
+ T16.out+1%.gain                                            0.700000     0.700000   3.576e-07   5.109e-07  PASS
+ T16.out-0.5%.et_process                                    1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T16.out-0.5%.freq_diff(Hz)                                -5.000000    -5.013428   1.343e-02   2.686e-03  PASS
+ T16.out-0.5%.out.freq(Hz)                                995.000000   994.986572   1.343e-02   1.350e-05  PASS
+ T16.out-0.5%.phase_diff(deg)                              35.000000    35.080517   8.052e-02   2.300e-03  PASS
+ T16.out-0.5%.gain                                          0.700000     0.699999   1.132e-06   1.618e-06  PASS
+ T16.auto.out+1%.et_process                                 1.000000     1.000000   0.000e+00   0.000e+00  PASS
+ T16.auto.out+1%.freq_diff(Hz)                             10.000000    10.021606   2.161e-02   2.161e-03  PASS
+ T16.auto.out+1%.phase_diff(deg)                           35.000000    34.879475   1.205e-01   3.444e-03  PASS
+ T16.auto.out+1%.gain                                       0.700000     0.700006   6.318e-06   9.026e-06  PASS
+--------------------------------------------------------------
+ 汇总：181 行，通过 181，失败 0
+
+--------------------------------------------------------------
+ total checks: 181, failed: 0
+ suite time: 88.000 ms
+ RESULT: ALL PASS
+--------------------------------------------------------------
